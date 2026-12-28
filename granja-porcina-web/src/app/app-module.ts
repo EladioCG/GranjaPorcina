@@ -5,18 +5,16 @@ import { FormsModule } from '@angular/forms';
 
 import { AppRoutingModule } from './app-routing-module';
 import { App } from './app';
+import { Dashboard } from './components/dashboard/dashboard';
+import { Cerdos } from './components/cerdos/cerdos';
+import { Aretes } from './components/aretes/aretes';
+import { Reproduccion } from './components/reproduccion/reproduccion';
+import { Vacunas } from './components/vacunas/vacunas';
 
 @NgModule({
-  declarations: [
-    App
-  ],
-  imports: [
-    BrowserModule,
-    AppRoutingModule,
-    HttpClientModule,
-    FormsModule
-  ],
+  declarations: [App, Dashboard, Cerdos, Aretes, Reproduccion, Vacunas],
+  imports: [BrowserModule, AppRoutingModule, HttpClientModule, FormsModule],
   providers: [],
-  bootstrap: [App]
+  bootstrap: [App],
 })
-export class AppModule { }
+export class AppModule {}
