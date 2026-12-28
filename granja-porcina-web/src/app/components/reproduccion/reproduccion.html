@@ -1,1 +1,182 @@
-<p>reproduccion works!</p>
+<div class="container-fluid">
+  <div class="mb-4">
+    <h2 class="fw-bold text-dark mb-0">Proceso de Reproducción</h2>
+    <p class="text-muted">Control de montas, gestación, registro de partos y protocolos de crías</p>
+  </div>
+
+  <div *ngIf="mensajeExito" class="alert alert-success">
+    <i class="bi bi-check-circle-fill me-2"></i>{{ mensajeExito }}
+  </div>
+  <div *ngIf="mensajeError" class="alert alert-danger">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ mensajeError }}
+  </div>
+
+  <!-- PESTAÑAS -->
+  <ul class="nav nav-tabs mb-4">
+    <li class="nav-item">
+      <button class="nav-link fw-semibold" [class.active]="tabActiva === 'MONTA'" (click)="tabActiva = 'MONTA'; limpiarMensajes()">
+        <i class="bi bi-calendar-plus me-1"></i> 1. Iniciar Monta
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link fw-semibold" [class.active]="tabActiva === 'PARTO'" (click)="tabActiva = 'PARTO'; limpiarMensajes()">
+        <i class="bi bi-heart-pulse me-1"></i> 2. Definir Parto
+        <span *ngIf="partosEnGestacion.length > 0" class="badge bg-warning text-dark ms-1">{{ partosEnGestacion.length }}</span>
+      </button>
+    </li>
+  </ul>
+
+  <!-- PESTAÑA 1: INICIAR MONTA -->
+  <div class="card border-0 shadow-sm mb-4" *ngIf="tabActiva === 'MONTA'">
+    <div class="card-header bg-white fw-bold">Registrar Nueva Monta / Inseminación</div>
+    <div class="card-body">
+      <form (ngSubmit)="guardarMonta()" class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Cerda Madre (Hembras Activas)</label>
+          <select class="form-select" name="idCerda" [(ngModel)]="formMonta.idCerda" required>
+            <option *ngFor="let c of cerdasMadres" [ngValue]="c.idCerdo">
+              {{ c.codigoArete || 'Sin arete #' + c.idCerdo }} — ({{ c.raza.nombreRaza }})
+            </option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Día de Monta</label>
+          <input type="date" class="form-control" name="fechaMonta" [(ngModel)]="formMonta.fechaMonta" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Raza Esperada de las Crías</label>
+          <select class="form-select" name="idRazaCrias" [(ngModel)]="formMonta.idRazaCrias" required>
+            <option *ngFor="let r of razas" [ngValue]="r.idRaza">{{ r.nombreRaza }}</option>
+          </select>
+        </div>
+        <div class="col-12 d-flex justify-content-end">
+          <button type="submit" class="btn btn-success">
+            <i class="bi bi-check-lg me-1"></i> Iniciar Proceso de Monta
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PESTAÑA 2: DEFINIR PARTO -->
+  <div class="card border-0 shadow-sm mb-4" *ngIf="tabActiva === 'PARTO'">
+    <div class="card-header bg-white fw-bold">Registrar Nacimiento de Camada</div>
+    <div class="card-body">
+      <div *ngIf="partosEnGestacion.length === 0" class="alert alert-info mb-0">
+        No hay cerdas actualmente en proceso de gestación. Inicia primero una monta en la pestaña anterior.
+      </div>
+
+      <form *ngIf="partosEnGestacion.length > 0" (ngSubmit)="guardarParto()" class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Seleccionar Cerda en Gestación</label>
+          <select class="form-select" name="idParto" [(ngModel)]="idPartoSeleccionado" required>
+            <option *ngFor="let p of partosEnGestacion" [ngValue]="p.idParto">
+              Madre: {{ p.cerda?.codigoArete || '#' + p.cerda?.idCerdo }} | Monta: {{ p.fechaMonta }} | Raza crías: {{ p.razaCrias.nombreRaza }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Día del Parto</label>
+          <input type="date" class="form-control" name="fechaParto" [(ngModel)]="formParto.fechaParto" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Destete Calculado (+115 días)</label>
+          <input type="text" class="form-control bg-light fw-bold text-info" [value]="fechaDesteteEstimada" readonly>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Cantidad de Machos</label>
+          <input type="number" min="0" class="form-control" name="machos" [(ngModel)]="formParto.cantidadMachos" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold text-danger">Cantidad de Hembras</label>
+          <input type="number" min="0" class="form-control border-danger" name="hembras" [(ngModel)]="formParto.cantidadHembras" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Total Paridos</label>
+          <input type="text" class="form-control bg-light fw-bold" [value]="(formParto.cantidadMachos || 0) + (formParto.cantidadHembras || 0)" readonly>
+        </div>
+
+        <!-- SELECCIÓN DINÁMICA DE VACUNAS PARA LAS CRÍAS -->
+        <div class="col-12 mt-3">
+          <label class="form-label fw-bold text-dark">
+            <i class="bi bi-eyedropper me-1 text-success"></i>
+            Seleccionar vacunas y refuerzos que recibirán estas crías:
+          </label>
+          <div class="border rounded p-3 bg-light">
+            <div class="form-check mb-2" *ngFor="let prot of protocolosLechones">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                [id]="'prot_' + prot.idProtocolo"
+                [(ngModel)]="seleccionProtocolos[prot.idProtocolo]"
+                [name]="'prot_' + prot.idProtocolo"
+              />
+              <label class="form-check-label" [for]="'prot_' + prot.idProtocolo">
+                <strong>{{ prot.vacuna.nombreVacuna }}</strong> (Dosis {{ prot.numeroDosis }}) —
+                <span class="text-muted">{{ prot.descripcionRegla }}</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 d-flex justify-content-end">
+          <button type="submit" class="btn btn-success">
+            <i class="bi bi-check2-circle me-1"></i> Guardar Parto y Crear Crías
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- HISTORIAL GENERAL DE PARTOS -->
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-bold">Historial de Procesos Reproductivos</div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Madre</th>
+            <th>Monta</th>
+            <th>Parto</th>
+            <th>Paridos (H / M)</th>
+            <th>Raza Crías</th>
+            <th>Destete (115d)</th>
+            <th>Estado</th>
+            <th class="text-end">Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of todosLosPartos">
+            <td class="fw-bold">{{ p.cerda?.codigoArete || '#' + p.cerda?.idCerdo }}</td>
+            <td>{{ p.fechaMonta }}</td>
+            <td>{{ p.fechaParto || 'En espera' }}</td>
+            <td>
+              <span *ngIf="p.estadoParto !== 'GESTACION'">
+                <strong>{{ p.cantidadParidos }}</strong> (<span class="text-danger fw-bold">{{ p.cantidadHembras }}H</span> / {{ p.cantidadMachos }}M)
+              </span>
+              <span *ngIf="p.estadoParto === 'GESTACION'">—</span>
+            </td>
+            <td>{{ p.razaCrias.nombreRaza }}</td>
+            <td>{{ p.fechaDestete || '—' }}</td>
+            <td>
+              <span class="badge"
+                [ngClass]="{
+                  'bg-warning text-dark': p.estadoParto === 'GESTACION',
+                  'bg-info text-dark': p.estadoParto === 'PARIDO',
+                  'bg-success': p.estadoParto === 'DESTETADO'
+                }">
+                {{ p.estadoParto }}
+              </span>
+            </td>
+            <td class="text-end">
+              <button *ngIf="p.estadoParto === 'PARIDO'" class="btn btn-outline-success btn-sm" (click)="marcarDestete(p.idParto)">
+                Marcar Destetado
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
