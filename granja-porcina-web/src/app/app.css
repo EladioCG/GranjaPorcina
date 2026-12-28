@@ -1,0 +1,38 @@
+.sidebar {
+  width: 260px;
+  transition: width 0.25s ease;
+  z-index: 10;
+}
+
+.sidebar.colapsado {
+  width: 78px;
+}
+
+.sidebar .nav-link:hover:not(.active) {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.marca-agua-gpg {
+  position: fixed;
+  top: 50%;
+  left: 55%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.05;
+  z-index: 0;
+}
+
+.marca-agua-gpg h1 {
+  font-size: 3.5rem;
+  font-weight: 900;
+  letter-spacing: 4px;
+  margin: 0;
+}
+
+.marca-agua-gpg span {
+  font-size: 6rem;
+  font-weight: 900;
+  letter-spacing: 12px;
+}

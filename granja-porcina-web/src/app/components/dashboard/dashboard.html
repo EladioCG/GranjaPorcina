@@ -1,0 +1,151 @@
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold text-dark mb-0">Panel Principal — Granja Porcina Granados (GPG)</h2>
+      <p class="text-muted mb-0">Resumen de notificaciones, vacunación preventiva y control de camadas</p>
+    </div>
+    <button class="btn btn-outline-success btn-sm" (click)="cargarDatos()">
+      <i class="bi bi-arrow-clockwise me-1"></i> Actualizar
+    </button>
+  </div>
+
+  <!-- TARJETAS RESUMEN -->
+  <div class="row g-3 mb-4" *ngIf="resumen">
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm border-start border-success border-4">
+        <div class="card-body">
+          <div class="text-muted small fw-semibold">CERDOS ACTIVOS</div>
+          <div class="fs-2 fw-bold text-dark">{{ resumen.totalCerdosActivos }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm border-start border-danger border-4">
+        <div class="card-body">
+          <div class="text-muted small fw-semibold">VACUNAS PRÓXIMAS (5 DÍAS)</div>
+          <div class="fs-2 fw-bold text-danger">{{ resumen.alertasVacunas.length }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm border-start border-warning border-4">
+        <div class="card-body">
+          <div class="text-muted small fw-semibold">RECIÉN NACIDOS SIN ARETE</div>
+          <div class="fs-2 fw-bold text-warning">{{ resumen.cerdosSinArete.length }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm border-start border-info border-4">
+        <div class="card-body">
+          <div class="text-muted small fw-semibold">CAMADAS POR DESTETAR</div>
+          <div class="fs-2 fw-bold text-info">{{ resumen.proximosDestetes.length }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4" *ngIf="resumen">
+    <!-- NOTIFICACIONES DE VACUNAS -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+          <h5 class="mb-0 fw-bold text-danger">
+            <i class="bi bi-bell-fill me-2"></i>Notificaciones de Vacunación
+          </h5>
+          <span class="badge bg-light text-dark border">Ventana: 5 días antes</span>
+        </div>
+        <div class="card-body p-0">
+          <div *ngIf="resumen.alertasVacunas.length === 0" class="p-4 text-center text-muted">
+            <i class="bi bi-check-circle fs-1 text-success d-block mb-2"></i>
+            No hay vacunas pendientes para los próximos 5 días.
+          </div>
+
+          <div class="table-responsive" *ngIf="resumen.alertasVacunas.length > 0">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Cerdo</th>
+                  <th>Vacuna / Dosis</th>
+                  <th>Fecha Prog.</th>
+                  <th class="text-end">Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of resumen.alertasVacunas">
+                  <td>
+                    <span class="fw-bold">{{ item.cerdo.codigoArete || 'Sin arete (ID #' + item.cerdo.idCerdo + ')' }}</span>
+                    <div class="small text-muted">{{ item.cerdo.genero }}</div>
+                  </td>
+                  <td>
+                    <span class="fw-semibold">{{ item.protocolo.vacuna.nombreVacuna }}</span>
+                    <div class="small text-muted">Dosis {{ item.protocolo.numeroDosis }} — {{ item.protocolo.descripcionRegla }}</div>
+                  </td>
+                  <td>
+                    <span class="badge" [ngClass]="esAtrasada(item.fechaProgramada) ? 'bg-danger' : 'bg-warning text-dark'">
+                      {{ item.fechaProgramada }}
+                    </span>
+                    <div class="small text-danger fw-semibold" *ngIf="esAtrasada(item.fechaProgramada)">Atrasada</div>
+                  </td>
+                  <td class="text-end">
+                    <button class="btn btn-success btn-sm" (click)="marcarAplicada(item.idHistorial)">
+                      <i class="bi bi-check2-circle me-1"></i> Aplicar
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECORDATORIO DE ARETES Y DESTETES -->
+    <div class="col-lg-5 d-flex flex-column gap-4">
+      <!-- Recordatorio Aretes -->
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+          <h5 class="mb-0 fw-bold text-warning">
+            <i class="bi bi-tag-fill me-2"></i>Recordatorio de Aretes
+          </h5>
+          <a routerLink="/aretes" class="btn btn-warning btn-sm fw-semibold">Asignar aretes</a>
+        </div>
+        <div class="card-body">
+          <div *ngIf="resumen.cerdosSinArete.length === 0" class="text-muted text-center py-2">
+            Todos los cerdos activos tienen su arete asignado.
+          </div>
+          <div *ngIf="resumen.cerdosSinArete.length > 0" class="alert alert-warning mb-0 d-flex align-items-center gap-3">
+            <i class="bi bi-exclamation-triangle-fill fs-3"></i>
+            <div>
+              <strong>{{ resumen.cerdosSinArete.length }} cerdos recién nacidos</strong> aún no tienen arete asignado.
+              <div class="small">Asigna su chapa física para quitar este recordatorio.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Próximos Destetes (115 días) -->
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+          <h5 class="mb-0 fw-bold text-info">
+            <i class="bi bi-calendar-check me-2"></i>Próximos Destetes (115 días)
+          </h5>
+        </div>
+        <div class="card-body p-0">
+          <div *ngIf="resumen.proximosDestetes.length === 0" class="p-3 text-center text-muted">
+            No hay camadas pendientes de destete.
+          </div>
+          <ul class="list-group list-group-flush" *ngIf="resumen.proximosDestetes.length > 0">
+            <li class="list-group-item d-flex justify-content-between align-items-center" *ngFor="let p of resumen.proximosDestetes">
+              <div>
+                <strong>Madre: {{ p.cerda?.codigoArete }}</strong>
+                <div class="small text-muted">Crías: {{ p.cantidadParidos }} ({{ p.cantidadHembras }}H / {{ p.cantidadMachos }}M)</div>
+              </div>
+              <span class="badge bg-info text-dark fs-6">{{ p.fechaDestete }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
